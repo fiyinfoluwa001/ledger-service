@@ -63,6 +63,41 @@ Tests connect to `TEST_DATABASE_URL` (the `postgres_test` container on port 5433
 
 ---
 
+## Migrations
+
+Migration files live in `migrations/` and are named `YYYYMMDDHHMMSS_<description>.js`.  
+The timestamp format matters — files run in ascending order and must always be sorted after all previously run migrations.
+
+### Create a new migration
+
+```bash
+npm run db:create -- <name>
+# e.g. npm run db:create -- add_index_on_transfers_account_id
+# creates migrations/YYYYMMDDHHMMSS_add_index_on_transfers_account_id.js
+```
+
+Open the generated file and write your SQL inside `exports.up` and the rollback inside `exports.down`.
+
+### Apply all pending migrations
+
+```bash
+npm run db:up
+```
+
+### Roll back one migration
+
+```bash
+npm run db:down
+```
+
+### Roll back N migrations
+
+```bash
+npm run db:down -- --count 3
+```
+
+---
+
 ## Failure scenarios
 
 <!-- List the failure modes you designed for, e.g.:

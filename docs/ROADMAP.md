@@ -2,8 +2,8 @@
 
 Tick off each milestone as you complete it.
 
-- [ ] **Spec** — finish `docs/SPEC.md` with complete field lists, constraints and invariants
-- [ ] **Schema** — write and apply the initial migration (accounts, transfers, ledger_entries)
+- [x] **Spec** — finish `docs/SPEC.md` with complete field lists, constraints and invariants
+- [x] **Schema** — write and apply the initial migration (accounts, transfers, ledger_entries)
 - [ ] **Create-transfer endpoint** — `POST /transfers` that accepts an idempotency key and writes two entries
 - [ ] **Concurrency-safe balances** — choose a locking strategy (SELECT FOR UPDATE, advisory lock, or optimistic); implement and document the trade-offs
 - [ ] **Failure-case tests** — duplicate idempotency key, insufficient funds, mid-transfer crash
