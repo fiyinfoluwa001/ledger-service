@@ -10,7 +10,7 @@ exports.up = (pgm) => {
                                 CHECK           (status IN ('pending', 'settled', 'failed', 'refunded')),                
         error_message           TEXT,
         currency                TEXT            NOT NULL CHECK  (currency = upper(currency)),
-        amount                  BIGINT          NOT NULL
+        amount                  BIGINT          NOT NULL CHECK  (amount > 0)
         );
         `);
 };
