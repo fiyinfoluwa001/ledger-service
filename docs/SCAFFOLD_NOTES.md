@@ -28,6 +28,10 @@ Validating environment variables with Zod at startup means a missing `DATABASE_U
 
 A minimal, SQL-aware migration tool that tracks which migrations have run in a `pgmigrations` table. It deliberately avoids an ORM abstraction — migrations are plain JavaScript (or SQL) functions, which keeps you in full control of the DDL. The `db:up` / `db:down` / `db:create` npm scripts make the common operations muscle memory.
 
+## `db:create` wrapper (`scripts/db-create.js`)
+
+`node-pg-migrate create` defaults to Unix millisecond timestamps (e.g. `1794232863865_name.js`). Those sort numerically *before* date-format timestamps like `20261028000000_example.js`, causing node-pg-migrate to reject new migrations as "preceding an already-run migration". The wrapper generates `YYYYMMDDHHMMSS`-prefixed filenames instead, which always sort correctly after any previously run migration.
+
 ## Vitest
 
 Fast, native TypeScript support (via esbuild, no separate `ts-jest` setup), and a Jest-compatible API so nothing you learn here is wasted. The vitest config loads dotenv before any test module imports `src/lib/config`, which reads `process.env` at module-load time.
