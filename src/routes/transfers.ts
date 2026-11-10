@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { AppError } from '../lib/errors';
 import { createTransfer } from '../services/transfers.service';
 
 export const transfersRouter = Router();
@@ -21,8 +22,8 @@ transfersRouter.post('/', async (req, res, next) => {
     }
     const transfer = await createTransfer(body.data);
     res.status(200).json(transfer);
-  } catch (err: any) {
-    if (err.statusCode) res.status(err.statusCode);
+  } catch (err) {
+    if (err instanceof AppError) res.status(err.statusCode);
     next(err);
   }
 });

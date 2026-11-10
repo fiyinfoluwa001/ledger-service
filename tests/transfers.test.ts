@@ -42,12 +42,13 @@ describe('POST /transfers', () => {
     expect(entries.rows).toHaveLength(2);
 
     // Verify the two entries sum to zero
-    const total = entries.rows.reduce((sum: number, e: any) => sum + Number(e.amount), 0);
+    type Row = { amount: string; account_id: string };
+    const total = entries.rows.reduce((sum: number, e: Row) => sum + Number(e.amount), 0);
     expect(total).toBe(0);
 
     // Verify debit and credit are assigned to the right accounts
-    const debit  = entries.rows.find((e: any) => e.account_id === ACCOUNT_A);
-    const credit = entries.rows.find((e: any) => e.account_id === ACCOUNT_B);
+    const debit  = entries.rows.find((e: Row) => e.account_id === ACCOUNT_A);
+    const credit = entries.rows.find((e: Row) => e.account_id === ACCOUNT_B);
     expect(Number(debit?.amount)).toBe(-1000);
     expect(Number(credit?.amount)).toBe(1000);
   });
