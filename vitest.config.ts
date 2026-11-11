@@ -8,6 +8,7 @@ export default defineConfig({
   test: {
     setupFiles: ['tests/setup.ts'],
     environment: 'node',
+    fileParallelism: false, // test files share one DB — must run serially
     env: {
       NODE_ENV: 'test',
     },
