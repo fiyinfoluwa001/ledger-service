@@ -3,6 +3,7 @@ import request from 'supertest';
 import { app } from '../src/app';
 import { pool } from '../src/db/pool';
 import { resetDatabase } from './helpers/reset-db';
+import { seedBalance } from './helpers/seed-balance';
 
 // Fixed UUIDs for test accounts so assertions are deterministic
 const ACCOUNT_A = '00000000-0000-0000-0000-000000000001';
@@ -23,6 +24,7 @@ beforeEach(async () => {
     `INSERT INTO accounts (id, name, currency) VALUES ($1, 'Alice', 'USD'), ($2, 'Bob', 'USD')`,
     [ACCOUNT_A, ACCOUNT_B],
   );
+  await seedBalance(ACCOUNT_A, 100_000, 'USD');
 });
 
 describe('POST /transfers', () => {
@@ -35,10 +37,9 @@ describe('POST /transfers', () => {
     expect(Number(res.body.amount)).toBe(BASE_BODY.amount);
 
     // Verify exactly two entries were written
-    const entries = await pool.query(
-      'SELECT * FROM ledger_entries WHERE transfer_id = $1',
-      [res.body.id],
-    );
+    const entries = await pool.query('SELECT * FROM ledger_entries WHERE transfer_id = $1', [
+      res.body.id,
+    ]);
     expect(entries.rows).toHaveLength(2);
 
     // Verify the two entries sum to zero
@@ -47,14 +48,14 @@ describe('POST /transfers', () => {
     expect(total).toBe(0);
 
     // Verify debit and credit are assigned to the right accounts
-    const debit  = entries.rows.find((e: Row) => e.account_id === ACCOUNT_A);
+    const debit = entries.rows.find((e: Row) => e.account_id === ACCOUNT_A);
     const credit = entries.rows.find((e: Row) => e.account_id === ACCOUNT_B);
     expect(Number(debit?.amount)).toBe(-1000);
     expect(Number(credit?.amount)).toBe(1000);
   });
 
   it('returns the original transfer when the same key and body are sent twice (idempotent)', async () => {
-    const first  = await request(app).post('/transfers').send(BASE_BODY);
+    const first = await request(app).post('/transfers').send(BASE_BODY);
     const second = await request(app).post('/transfers').send(BASE_BODY);
 
     expect(first.status).toBe(200);
@@ -62,10 +63,9 @@ describe('POST /transfers', () => {
     expect(second.body.id).toBe(first.body.id);
 
     // Only one set of entries should exist
-    const entries = await pool.query(
-      'SELECT * FROM ledger_entries WHERE transfer_id = $1',
-      [first.body.id],
-    );
+    const entries = await pool.query('SELECT * FROM ledger_entries WHERE transfer_id = $1', [
+      first.body.id,
+    ]);
     expect(entries.rows).toHaveLength(2);
   });
 
