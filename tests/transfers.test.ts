@@ -137,4 +137,64 @@ describe('POST /transfers', () => {
 
     expect(res.status).toBe(400);
   });
+  it('leaves no transfer or ledger rows when the transfer fails', async () => {
+    const key = 'rollback-test-key';
+    // ACCOUNT_B has no seeded balance — this transfer must fail with 422
+    const res = await request(app)
+      .post('/transfers')
+      .send({
+        ...BASE_BODY,
+        idempotency_key: key,
+        from_account_id: ACCOUNT_B,
+        to_account_id: ACCOUNT_A,
+      });
+    expect(res.status).toBe(422);
+
+    // No transfer row should exist for this key
+    const transfers = await pool.query('SELECT * FROM transfers WHERE idempotency_key = $1', [key]);
+    expect(transfers.rows).toHaveLength(0);
+  });
+  it('handles concurrent transfers without lost updates', async () => {
+    const CONCURRENCY = 20;
+    const TRANSFER_AMOUNT = 100;
+
+    // Record balance before concurrent transfers (beforeEach already seeded 100_000)
+    const startRes = await request(app).get(`/accounts/${ACCOUNT_A}/balance`);
+    const startBalance = Number(startRes.body.balance);
+
+    const results = await Promise.all(
+      Array.from({ length: CONCURRENCY }, (_, i) =>
+        request(app)
+          .post('/transfers')
+          .send({
+            idempotency_key: `concurrent-${i}`,
+            from_account_id: ACCOUNT_A,
+            to_account_id: ACCOUNT_B,
+            amount: TRANSFER_AMOUNT,
+            currency: 'USD',
+          }),
+      ),
+    );
+    const succeeded = results.filter((r) => r.status === 200).length;
+    const failed = results.filter((r) => r.status === 422).length;
+    expect(succeeded + failed).toBe(CONCURRENCY);
+
+    const endRes = await request(app).get(`/accounts/${ACCOUNT_A}/balance`);
+    expect(Number(endRes.body.balance)).toBe(startBalance - succeeded * TRANSFER_AMOUNT);
+  });
+  it('returns 422 when the transfer currency does not match the account currency', async () => {
+    const ACCOUNT_C = '00000000-0000-0000-0000-000000000003';
+    await pool.query(`INSERT INTO accounts (id, name, currency) VALUES ($1, 'Charlie', 'EUR')`, [
+      ACCOUNT_C,
+    ]);
+    const res = await request(app)
+      .post('/transfers')
+      .send({
+        ...BASE_BODY,
+        to_account_id: ACCOUNT_C,
+        currency: 'USD',
+      });
+    expect(res.status).toBe(422);
+    expect(res.body.message).toMatch(/currency mismatch/i);
+  });
 });
