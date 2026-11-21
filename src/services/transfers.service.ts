@@ -34,13 +34,19 @@ export async function createTransfer(input: CreateTransferInput) {
       return transfer;
     }
 
-    // Insert transfer + entries atomically
-    const accountCheck = await client.query(`SELECT id FROM accounts WHERE id = ANY($1::uuid[])`, [
-      [input.from_account_id, input.to_account_id],
-    ]);
+    await client.query('BEGIN');
+    txStarted = true;
+
+    const accountCheck = await client.query(
+      `SELECT id, currency FROM accounts WHERE id = ANY($1::uuid[])`,
+      [[input.from_account_id, input.to_account_id]],
+    );
     if (accountCheck.rows.length < 2) {
       throw new AppError(404, 'One or more account IDs do not exist');
     }
+
+    const mismatch = accountCheck.rows.some((r: { currency: string }) => r.currency !== input.currency);
+    if (mismatch) throw new AppError(422, 'Currency mismatch');
 
     // Acquire advisory locks on both accounts before reading balance.
     // Sorted order prevents deadlock when two transfers involve the same pair.
