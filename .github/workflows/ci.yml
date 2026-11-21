@@ -48,5 +48,8 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Run migrations
+        run: npm run db:up
+
       - name: Test
         run: npm test
