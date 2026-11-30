@@ -12,7 +12,8 @@
     "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\"",
     "db:up": "dotenv -- node-pg-migrate up",
     "db:down": "dotenv -- node-pg-migrate down",
-    "db:create": "node scripts/db-create.js"
+    "db:create": "node scripts/db-create.js",
+    "reconcile": "dotenv -- tsx src/scripts/reconcile.ts"
   },
   "dependencies": {
     "dotenv": "^16.3.1",
